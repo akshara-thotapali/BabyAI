@@ -1,8 +1,10 @@
+
 "use client";
 
 import { LogOut } from 'lucide-react';
-import { users } from '@/lib/data';
 import Image from 'next/image';
+import { useAuth, useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -15,35 +17,55 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from './ui/button';
+import { Skeleton } from './ui/skeleton';
 
 export function UserNav() {
-  const user = users[0];
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    await auth.signOut();
+    router.push('/login');
+  };
+
+  if (isUserLoading) {
+    return <Skeleton className="h-10 w-full" />;
+  }
+
+  if (!user) {
+    return null;
+  }
+  
+  const displayName = user.isAnonymous ? 'Anonymous User' : user.email;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-10 w-full justify-start gap-2 px-2">
            <Avatar className="h-8 w-8">
-            <AvatarImage asChild src={user.avatarUrl}>
-               <Image src={user.avatarUrl} alt={user.name} width={32} height={32} data-ai-hint={user.imageHint}/>
-            </AvatarImage>
-            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+            {user.photoURL && (
+              <AvatarImage asChild src={user.photoURL}>
+                <Image src={user.photoURL} alt={displayName ?? "user"} width={32} height={32} />
+              </AvatarImage>
+            )}
+            <AvatarFallback>{displayName?.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col space-y-1 text-left">
-            <p className="text-sm font-medium leading-none">{user.name}</p>
-            <p className="text-xs leading-none text-muted-foreground">
+            <p className="text-sm font-medium leading-none">{displayName}</p>
+            {!user.isAnonymous && <p className="text-xs leading-none text-muted-foreground">
               {user.email}
-            </p>
+            </p>}
           </div>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.name}</p>
-            <p className="text-xs leading-none text-muted-foreground">
+            <p className="text-sm font-medium leading-none">{displayName}</p>
+            {!user.isAnonymous &&  <p className="text-xs leading-none text-muted-foreground">
               {user.email}
-            </p>
+            </p>}
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -51,7 +73,7 @@ export function UserNav() {
           {/* Add other menu items here if needed */}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem>
+        <DropdownMenuItem onClick={handleSignOut}>
           <LogOut className="mr-2 h-4 w-4" />
           <span>Log out</span>
         </DropdownMenuItem>
