@@ -419,7 +419,7 @@
         }
       },
       {
-        "path": "/users/{userId}/babyProfiles/{babyProfileId}/feedingLogs/{feedingLogId}",
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/feedingLogs",
         "definition": {
           "entityName": "FeedingLog",
           "schema": {
@@ -429,7 +429,7 @@
         }
       },
       {
-        "path": "/users/{userId}/babyProfiles/{babyProfileId}/sleepLogs/{sleepLogId}",
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/sleepLogs",
         "definition": {
           "entityName": "SleepLog",
           "schema": {
@@ -439,7 +439,7 @@
         }
       },
       {
-        "path": "/users/{userId}/babyProfiles/{babyProfileId}/diaperLogs/{diaperLogId}",
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/diaperLogs",
         "definition": {
           "entityName": "DiaperLog",
           "schema": {
