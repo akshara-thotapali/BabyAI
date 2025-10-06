@@ -26,6 +26,10 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
+import { useUser, useFirestore } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const babyFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -39,6 +43,9 @@ type BabyFormValues = z.infer<typeof babyFormSchema>;
 
 export function BabyForm({ setOpen }: { setOpen: (open: boolean) => void }) {
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
+
   const form = useForm<BabyFormValues>({
     resolver: zodResolver(babyFormSchema),
     defaultValues: {
@@ -47,8 +54,29 @@ export function BabyForm({ setOpen }: { setOpen: (open: boolean) => void }) {
     },
   });
 
-  function onSubmit(data: BabyFormValues) {
-    console.log(data);
+  async function onSubmit(data: BabyFormValues) {
+    if (!user || !firestore) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "You must be logged in to add a baby.",
+      });
+      return;
+    }
+
+    const babyImage = PlaceHolderImages[Math.floor(Math.random() * 2)];
+
+    const newBaby = {
+      ...data,
+      dateOfBirth: data.dateOfBirth.toISOString(),
+      userId: user.uid,
+      avatarUrl: babyImage.imageUrl,
+      imageHint: babyImage.imageHint,
+    };
+
+    const babiesCollection = collection(firestore, 'users', user.uid, 'babyProfiles');
+    await addDocumentNonBlocking(babiesCollection, newBaby);
+
     toast({
       title: "Baby Profile Saved",
       description: `${data.name}'s profile has been created successfully.`,

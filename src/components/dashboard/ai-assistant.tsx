@@ -8,21 +8,39 @@ import { Textarea } from '@/components/ui/textarea';
 import { personalizedRoutineSuggestions, PersonalizedRoutineSuggestionsInput } from '@/ai/flows/personalized-routine-suggestions';
 import { analyzeSymptoms, SymptomAnalysisInput } from '@/ai/flows/ai-symptom-analysis';
 import { useToast } from '@/hooks/use-toast';
-import { babies } from '@/lib/data';
 import { Skeleton } from '../ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
+import type { Baby } from '@/lib/types';
+import { collection, query } from 'firebase/firestore';
+import React from 'react';
 
 type AssistantMode = 'routine' | 'symptoms';
 
 export function AiAssistant() {
   const [mode, setMode] = useState<AssistantMode>('routine');
   const [symptoms, setSymptoms] = useState('');
-  const [selectedBabyId, setSelectedBabyId] = useState<string>(babies[0].id);
+  const [selectedBabyId, setSelectedBabyId] = useState<string | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
-  const selectedBaby = babies.find(b => b.id === selectedBabyId)!;
+  const babiesQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'users', user.uid, 'babyProfiles'));
+  }, [user, firestore]);
+
+  const { data: babies, isLoading: isLoadingBabies } = useCollection<Baby>(babiesQuery);
+
+  const selectedBaby = babies?.find(b => b.id === selectedBabyId);
+
+  React.useEffect(() => {
+    if (babies && babies.length > 0 && !selectedBabyId) {
+      setSelectedBabyId(babies[0].id);
+    }
+  }, [babies, selectedBabyId]);
 
   const getAgeInMonths = (dob: string) => {
     const birthDate = new Date(dob);
@@ -34,6 +52,15 @@ export function AiAssistant() {
   };
 
   const handleGetSuggestion = async () => {
+    if (!selectedBaby) {
+      toast({
+        variant: "destructive",
+        title: "No baby selected",
+        description: "Please select a baby to get advice.",
+      });
+      return;
+    }
+    
     setIsLoading(true);
     setResult(null);
     try {
@@ -41,9 +68,9 @@ export function AiAssistant() {
         const input: PersonalizedRoutineSuggestionsInput = {
           babyName: selectedBaby.name,
           babyAgeMonths: getAgeInMonths(selectedBaby.dateOfBirth),
-          feedingLogs: JSON.stringify(selectedBaby.feedingLogs),
-          sleepLogs: JSON.stringify(selectedBaby.sleepLogs),
-          diaperChangeLogs: JSON.stringify(selectedBaby.diaperLogs),
+          feedingLogs: JSON.stringify(selectedBaby.feedingLogs || []),
+          sleepLogs: JSON.stringify(selectedBaby.sleepLogs || []),
+          diaperChangeLogs: JSON.stringify(selectedBaby.diaperLogs || []),
           developmentalStage: 'Normal for age', // Example value
         };
         const response = await personalizedRoutineSuggestions(input);
@@ -55,13 +82,14 @@ export function AiAssistant() {
             title: "Symptoms required",
             description: "Please describe your baby's symptoms.",
           });
+          setIsLoading(false);
           return;
         }
         const input: SymptomAnalysisInput = {
           babyName: selectedBaby.name,
           symptoms: symptoms,
-          feedingLogs: JSON.stringify(selectedBaby.feedingLogs),
-          sleepLogs: JSON.stringify(selectedBaby.sleepLogs),
+          feedingLogs: JSON.stringify(selectedBaby.feedingLogs || []),
+          sleepLogs: JSON.stringify(selectedBaby.sleepLogs || []),
         };
         const response = await analyzeSymptoms(input);
         setResult(`**Potential Causes:**\n${response.potentialCauses}\n\n**Recommended Actions:**\n${response.recommendedActions}\n\n**Disclaimer:**\n${response.disclaimer}`);
@@ -100,16 +128,18 @@ export function AiAssistant() {
         </div>
         <div className="grid gap-2">
             <label htmlFor="baby-select" className="text-sm font-medium">For baby</label>
-            <Select value={selectedBabyId} onValueChange={setSelectedBabyId}>
-              <SelectTrigger id="baby-select" className="w-[180px]">
-                <SelectValue placeholder="Select a baby" />
-              </SelectTrigger>
-              <SelectContent>
-                {babies.map(baby => (
-                  <SelectItem key={baby.id} value={baby.id}>{baby.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {isLoadingBabies ? <Skeleton className="h-10 w-[180px]" /> :
+              <Select value={selectedBabyId} onValueChange={setSelectedBabyId}>
+                <SelectTrigger id="baby-select" className="w-[180px]">
+                  <SelectValue placeholder="Select a baby" />
+                </SelectTrigger>
+                <SelectContent>
+                  {babies?.map(baby => (
+                    <SelectItem key={baby.id} value={baby.id}>{baby.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
         </div>
 
         {mode === 'symptoms' && (
@@ -157,7 +187,7 @@ export function AiAssistant() {
         )}
       </CardContent>
       <CardFooter>
-        <Button onClick={handleGetSuggestion} disabled={isLoading}>
+        <Button onClick={handleGetSuggestion} disabled={isLoading || isLoadingBabies}>
           {isLoading ? 'Thinking...' : 'Get Advice'}
         </Button>
       </CardFooter>
