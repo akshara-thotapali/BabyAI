@@ -1,15 +1,14 @@
-"use client";
+'use client';
 
 import { PageHeader } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
 import { Baby } from 'lucide-react';
 import { StatCard } from '@/components/stat-card';
 import { AiAssistant } from '@/components/dashboard/ai-assistant';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, limit } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import type { Baby as BabyType } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AddLogDialog } from '@/components/dashboard/AddLogDialog';
 
 export default function DashboardPage() {
   const { user } = useUser();
@@ -17,7 +16,7 @@ export default function DashboardPage() {
 
   const babiesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, 'users', user.uid, 'babyProfiles'), limit(1));
+    return query(collection(firestore, 'users', user.uid, 'babyProfiles'));
   }, [user, firestore]);
 
   const { data: babies, isLoading: isLoadingBabies } = useCollection<BabyType>(babiesQuery);
@@ -31,10 +30,7 @@ export default function DashboardPage() {
         title={`Welcome, ${displayName}!`}
         description="Here's a quick overview of your day."
       >
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Add New Log
-        </Button>
+        <AddLogDialog />
       </PageHeader>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">

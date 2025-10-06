@@ -1,14 +1,30 @@
+'use client';
+
+import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { forumPosts } from '@/lib/data';
 import { ForumPost } from '@/components/community/forum-post';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import type { ForumPost as ForumPostType } from '@/lib/types';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 export default function CommunityPage() {
-  const categories = ['All', ...Array.from(new Set(forumPosts.map(p => p.category)))];
+  const firestore = useFirestore();
+
+  const postsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'forumPosts'), orderBy('timestamp', 'desc'));
+  }, [firestore]);
+
+  const { data: forumPosts, isLoading } = useCollection<ForumPostType>(postsQuery);
+
+  const categories = ['All', ...Array.from(new Set(forumPosts?.map(p => p.category) ?? []))];
 
   return (
     <div className="container mx-auto p-4 md:p-8">
@@ -16,7 +32,7 @@ export default function CommunityPage() {
         title="Parent Community"
         description="Connect, share, and learn from other parents."
       >
-        <Button>
+        <Button disabled>
           <Plus className="mr-2 h-4 w-4" />
           New Post
         </Button>
@@ -38,11 +54,23 @@ export default function CommunityPage() {
         {categories.map(category => (
           <TabsContent key={category} value={category} className="mt-6">
             <div className="space-y-6">
-              {forumPosts
+            {isLoading && (
+                <>
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-48 w-full" />
+                </>
+            )}
+            {forumPosts && forumPosts
                 .filter(post => category === 'All' || post.category === category)
                 .map(post => (
                   <ForumPost key={post.id} post={post} />
                 ))}
+            {!isLoading && forumPosts?.length === 0 && (
+                <div className="text-center text-muted-foreground py-12">
+                    <h3 className="text-lg font-semibold">No posts yet</h3>
+                    <p>Be the first to start a conversation!</p>
+                </div>
+            )}
             </div>
           </TabsContent>
         ))}

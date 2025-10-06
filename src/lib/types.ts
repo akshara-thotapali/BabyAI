@@ -2,8 +2,8 @@ export type User = {
   id: string;
   name: string;
   email: string;
-  avatarUrl: string;
-  imageHint: string;
+  avatarUrl?: string;
+  imageHint?: string;
 };
 
 export type Baby = {
@@ -13,10 +13,7 @@ export type Baby = {
   gender: 'Male' | 'Female' | 'Other';
   avatarUrl: string;
   imageHint: string;
-  parents: User[];
-  feedingLogs: FeedingLog[];
-  sleepLogs: SleepLog[];
-  diaperLogs: DiaperLog[];
+  userId: string;
 };
 
 export type Log = {
@@ -45,7 +42,7 @@ export type ForumPost = {
   id: string;
   title: string;
   content: string;
-  author: User;
+  authorId: string;
   timestamp: string;
   category: string;
   likes: number;
@@ -54,7 +51,7 @@ export type ForumPost = {
 
 export type Comment = {
   id: string;
-  author: User;
+  authorId: string;
   content: string;
   timestamp: string;
 };
