@@ -45,6 +45,11 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
     resolver: zodResolver(logFormSchema),
     defaultValues: {
       logType: 'feeding',
+      feedingType: 'Bottle',
+      diaperType: 'Wet',
+      amount: undefined,
+      duration: undefined,
+      notes: '',
     },
   });
 
@@ -59,6 +64,10 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
     let collectionName = '';
 
     if (data.logType === 'feeding') {
+      if (!data.feedingType) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please select a feeding type.' });
+        return;
+      }
       collectionName = 'feedingLogs';
       logData = {
         ...logData,
@@ -67,9 +76,17 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
         duration: data.feedingType === 'Breastfeeding' ? data.duration : undefined,
       };
     } else if (data.logType === 'sleep') {
+        if (!data.duration) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a sleep duration.' });
+            return;
+        }
       collectionName = 'sleepLogs';
       logData = { ...logData, duration: data.duration };
     } else if (data.logType === 'diaper') {
+        if (!data.diaperType) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please select a diaper type.' });
+            return;
+        }
       collectionName = 'diaperLogs';
       logData = { ...logData, type: data.diaperType };
     }
@@ -171,7 +188,7 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
                   <FormItem>
                     <FormLabel>Amount (ml)</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 120" {...field} />
+                      <Input type="number" placeholder="e.g., 120" {...field} value={field.value ?? ''}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -186,7 +203,7 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
                   <FormItem>
                     <FormLabel>Duration (minutes)</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 20" {...field} />
+                      <Input type="number" placeholder="e.g., 20" {...field} value={field.value ?? ''}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -204,7 +221,7 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
               <FormItem>
                 <FormLabel>Duration (minutes)</FormLabel>
                 <FormControl>
-                  <Input type="number" placeholder="e.g., 90" {...field} />
+                  <Input type="number" placeholder="e.g., 90" {...field} value={field.value ?? ''}/>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -244,7 +261,7 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
             <FormItem>
               <FormLabel>Notes (optional)</FormLabel>
               <FormControl>
-                <Textarea placeholder="Add any extra details..." {...field} />
+                <Textarea placeholder="Add any extra details..." {...field} value={field.value ?? ''}/>
               </FormControl>
               <FormMessage />
             </FormItem>
