@@ -54,7 +54,7 @@
           "type": "string",
           "description": "The baby's name."
         },
-        "dob": {
+        "dateOfBirth": {
           "type": "string",
           "description": "The baby's date of birth.",
           "format": "date-time"
@@ -83,9 +83,44 @@
       "required": [
         "id",
         "name",
-        "dob",
+        "dateOfBirth",
         "gender"
       ]
+    },
+    "FeedingLog": {
+      "title": "FeedingLog",
+      "type": "object",
+      "description": "Represents a feeding log for a baby.",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["Bottle", "Breastfeeding"] },
+        "amount": { "type": "number" },
+        "duration": { "type": "number" },
+        "notes": { "type": "string" }
+      },
+      "required": ["timestamp", "type"]
+    },
+    "SleepLog": {
+      "title": "SleepLog",
+      "type": "object",
+      "description": "Represents a sleep log for a baby.",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "duration": { "type": "number" },
+        "notes": { "type": "string" }
+      },
+      "required": ["timestamp", "duration"]
+    },
+    "DiaperLog": {
+      "title": "DiaperLog",
+      "type": "object",
+      "description": "Represents a diaper log for a baby.",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["Wet", "Dirty", "Mixed"] },
+        "notes": { "type": "string" }
+      },
+      "required": ["timestamp", "type"]
     },
     "DailyLog": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -370,13 +405,7 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles. Path-based ownership for private user data. This enables list operations scoped to a single user. Includes standard user profile information (name, email, role, babyProfileIds).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
+          "description": "Stores user profiles. Path-based ownership for private user data. This enables list operations scoped to a single user. Includes standard user profile information (name, email, role, babyProfileIds)."
         }
       },
       {
@@ -386,17 +415,37 @@
           "schema": {
             "$ref": "#/backend/entities/BabyProfile"
           },
-          "description": "Stores baby profiles associated with a user. Path-based ownership ensures only the user can access these profiles. Includes denormalized 'userId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "babyProfileId",
-              "description": "The unique identifier for the baby profile."
-            }
-          ]
+          "description": "Stores baby profiles associated with a user. Path-based ownership ensures only the user can access these profiles. Includes denormalized 'userId' for authorization independence."
+        }
+      },
+      {
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/feedingLogs/{feedingLogId}",
+        "definition": {
+          "entityName": "FeedingLog",
+          "schema": {
+            "$ref": "#/backend/entities/FeedingLog"
+          },
+          "description": "Stores feeding logs for a specific baby. Path-based ownership."
+        }
+      },
+      {
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/sleepLogs/{sleepLogId}",
+        "definition": {
+          "entityName": "SleepLog",
+          "schema": {
+            "$ref": "#/backend/entities/SleepLog"
+          },
+          "description": "Stores sleep logs for a specific baby. Path-based ownership."
+        }
+      },
+      {
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/diaperLogs/{diaperLogId}",
+        "definition": {
+          "entityName": "DiaperLog",
+          "schema": {
+            "$ref": "#/backend/entities/DiaperLog"
+          },
+          "description": "Stores diaper logs for a specific baby. Path-based ownership."
         }
       },
       {
@@ -406,21 +455,7 @@
           "schema": {
             "$ref": "#/backend/entities/DailyLog"
           },
-          "description": "Stores daily logs for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "babyProfileId",
-              "description": "The unique identifier for the baby profile."
-            },
-            {
-              "name": "dailyLogId",
-              "description": "The unique identifier for the daily log entry."
-            }
-          ]
+          "description": "Stores daily logs for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence."
         }
       },
       {
@@ -430,21 +465,7 @@
           "schema": {
             "$ref": "#/backend/entities/MedicalRecord"
           },
-          "description": "Stores medical records for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "babyProfileId",
-              "description": "The unique identifier for the baby profile."
-            },
-            {
-              "name": "medicalRecordId",
-              "description": "The unique identifier for the medical record."
-            }
-          ]
+          "description": "Stores medical records for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence."
         }
       },
       {
@@ -454,21 +475,7 @@
           "schema": {
             "$ref": "#/backend/entities/CryAnalysis"
           },
-          "description": "Stores cry analysis data for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "babyProfileId",
-              "description": "The unique identifier for the baby profile."
-            },
-            {
-              "name": "cryAnalysisId",
-              "description": "The unique identifier for the cry analysis."
-            }
-          ]
+          "description": "Stores cry analysis data for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence."
         }
       },
       {
@@ -478,13 +485,7 @@
           "schema": {
             "$ref": "#/backend/entities/ForumPost"
           },
-          "description": "Stores forum posts. Access control is based on the authorId field.  List operations require rules to ensure only approved content is shown.",
-          "params": [
-            {
-              "name": "forumPostId",
-              "description": "The unique identifier for the forum post."
-            }
-          ]
+          "description": "Stores forum posts. Access control is based on the authorId field.  List operations require rules to ensure only approved content is shown."
         }
       },
       {
@@ -494,17 +495,7 @@
           "schema": {
             "$ref": "#/backend/entities/Comment"
           },
-          "description": "Stores comments for a specific forum post. Access control is based on the authorId field. Includes denormalized 'postId' for efficient querying. List operations require rules to ensure only approved content is shown.",
-          "params": [
-            {
-              "name": "forumPostId",
-              "description": "The unique identifier for the forum post."
-            },
-            {
-              "name": "commentId",
-              "description": "The unique identifier for the comment."
-            }
-          ]
+          "description": "Stores comments for a specific forum post. Access control is based on the authorId field. Includes denormalized 'postId' for efficient querying. List operations require rules to ensure only approved content is shown."
         }
       },
       {
@@ -514,13 +505,7 @@
           "schema": {
             "$ref": "#/backend/entities/Appointment"
           },
-          "description": "Stores appointment information. Access control is based on the parentId and pediatricianId fields. List operations can be scoped to either parent or pediatrician.",
-          "params": [
-            {
-              "name": "appointmentId",
-              "description": "The unique identifier for the appointment."
-            }
-          ]
+          "description": "Stores appointment information. Access control is based on the parentId and pediatricianId fields. List operations can be scoped to either parent or pediatrician."
         }
       },
       {
@@ -530,13 +515,7 @@
           "schema": {
             "$ref": "#/backend/entities/Pediatrician"
           },
-          "description": "Stores pediatrician profiles.  Publicly readable, but write access should be restricted to admin roles.",
-          "params": [
-            {
-              "name": "pediatricianId",
-              "description": "The unique identifier for the pediatrician."
-            }
-          ]
+          "description": "Stores pediatrician profiles.  Publicly readable, but write access should be restricted to admin roles."
         }
       }
     ],
