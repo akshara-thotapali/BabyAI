@@ -68,9 +68,9 @@ export function AiAssistant() {
         const input: PersonalizedRoutineSuggestionsInput = {
           babyName: selectedBaby.name,
           babyAgeMonths: getAgeInMonths(selectedBaby.dateOfBirth),
-          feedingLogs: JSON.stringify(selectedBaby.feedingLogs || []),
-          sleepLogs: JSON.stringify(selectedBaby.sleepLogs || []),
-          diaperChangeLogs: JSON.stringify(selectedBaby.diaperLogs || []),
+          feedingLogs: JSON.stringify([]),
+          sleepLogs: JSON.stringify([]),
+          diaperChangeLogs: JSON.stringify([]),
           developmentalStage: 'Normal for age', // Example value
         };
         const response = await personalizedRoutineSuggestions(input);
@@ -88,8 +88,8 @@ export function AiAssistant() {
         const input: SymptomAnalysisInput = {
           babyName: selectedBaby.name,
           symptoms: symptoms,
-          feedingLogs: JSON.stringify(selectedBaby.feedingLogs || []),
-          sleepLogs: JSON.stringify(selectedBaby.sleepLogs || []),
+          feedingLogs: JSON.stringify([]),
+          sleepLogs: JSON.stringify([]),
         };
         const response = await analyzeSymptoms(input);
         setResult(`**Potential Causes:**\n${response.potentialCauses}\n\n**Recommended Actions:**\n${response.recommendedActions}\n\n**Disclaimer:**\n${response.disclaimer}`);

@@ -3,13 +3,12 @@
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
-import { Baby, Milk, Moon } from 'lucide-react';
+import { Baby } from 'lucide-react';
 import { StatCard } from '@/components/stat-card';
 import { AiAssistant } from '@/components/dashboard/ai-assistant';
-import { formatDistanceToNow } from 'date-fns';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, limit, orderBy } from 'firebase/firestore';
-import type { Baby as BabyType, FeedingLog, SleepLog } from '@/lib/types';
+import { collection, query, limit } from 'firebase/firestore';
+import type { Baby as BabyType } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardPage() {
@@ -22,23 +21,6 @@ export default function DashboardPage() {
   }, [user, firestore]);
 
   const { data: babies, isLoading: isLoadingBabies } = useCollection<BabyType>(babiesQuery);
-  const baby = babies?.[0];
-
-  const feedingLogsQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !baby) return null;
-    return query(collection(firestore, 'users', user.uid, 'babyProfiles', baby.id, 'feedingLogs'), orderBy('timestamp', 'desc'), limit(1));
-  }, [user, firestore, baby]);
-  
-  const sleepLogsQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !baby) return null;
-    return query(collection(firestore, 'users', user.uid, 'babyProfiles', baby.id, 'sleepLogs'), orderBy('timestamp', 'desc'), limit(1));
-  }, [user, firestore, baby]);
-
-  const { data: feedingLogs } = useCollection<FeedingLog>(feedingLogsQuery);
-  const { data: sleepLogs } = useCollection<SleepLog>(sleepLogsQuery);
-
-  const lastFeeding = feedingLogs?.[0] ? formatDistanceToNow(new Date(feedingLogs[0].timestamp), { addSuffix: true }) : 'N/A';
-  const lastSleep = sleepLogs?.[0] ? formatDistanceToNow(new Date(sleepLogs[0].timestamp), { addSuffix: true }) : 'N/A';
   const totalBabies = babies?.length ?? 0;
   
   const displayName = user?.isAnonymous ? 'Guest' : (user?.displayName || user?.email);
@@ -64,18 +46,6 @@ export default function DashboardPage() {
             </>
         ) : (
             <>
-                <StatCard
-                  title="Last Feeding"
-                  value={lastFeeding}
-                  icon={<Milk className="h-5 w-5" />}
-                  description={feedingLogs?.[0] ? `${feedingLogs[0].type} - ${feedingLogs[0].amount ?? feedingLogs[0].duration}${feedingLogs[0].amount ? 'ml' : 'min'}`: 'No feeding logs yet'}
-                />
-                <StatCard
-                  title="Last Sleep"
-                  value={lastSleep}
-                  icon={<Moon className="h-5 w-5" />}
-                  description={sleepLogs?.[0] ? `for ${sleepLogs[0].duration} minutes` : 'No sleep logs yet'}
-                />
                 <StatCard
                   title="Baby Profiles"
                   value={totalBabies.toString()}
