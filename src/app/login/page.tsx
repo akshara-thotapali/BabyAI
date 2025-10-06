@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser, initiateEmailSignUp, initiateEmailSignIn, initiateAnonymousSignIn } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import AppLogo from '@/components/app-logo';
 import { useEffect } from 'react';
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  signInAnonymously,
+  onAuthStateChanged,
+  AuthError
+} from 'firebase/auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -32,16 +39,41 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       if (action === 'signIn') {
-        initiateEmailSignIn(auth, email, password);
+        await signInWithEmailAndPassword(auth, email, password);
       } else {
-        initiateEmailSignUp(auth, email, password);
+        await createUserWithEmailAndPassword(auth, email, password);
       }
-      // The onAuthStateChanged listener in FirebaseProvider will handle the redirect
+      // onAuthStateChanged will handle the redirect
     } catch (error: any) {
+      const authError = error as AuthError;
+      let description = 'An unexpected error occurred.';
+      switch (authError.code) {
+        case 'auth/user-not-found':
+          description = 'No user found with this email. Please sign up.';
+          break;
+        case 'auth/wrong-password':
+          description = 'Incorrect password. Please try again.';
+          break;
+        case 'auth/invalid-email':
+          description = 'The email address is not valid.';
+          break;
+        case 'auth/email-already-in-use':
+          description = 'This email is already in use. Please log in.';
+          break;
+        case 'auth/weak-password':
+          description = 'The password is too weak. It must be at least 6 characters long.';
+          break;
+        case 'auth/invalid-credential':
+            description = 'Invalid credentials. Please check your email and password.';
+            break;
+        default:
+          description = authError.message;
+          break;
+      }
       toast({
         variant: 'destructive',
         title: 'Authentication Error',
-        description: error.message,
+        description: description,
       });
     } finally {
       setIsLoading(false);
@@ -51,7 +83,7 @@ export default function LoginPage() {
   const handleAnonymousSignIn = async () => {
     setIsLoading(true);
     try {
-      initiateAnonymousSignIn(auth);
+      await signInAnonymously(auth);
     } catch (error: any) {
       toast({
         variant: 'destructive',
