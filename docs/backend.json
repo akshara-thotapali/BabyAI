@@ -1,0 +1,545 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the BabyCare AI platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role (e.g., parent, caregiver, pediatrician)."
+        },
+        "babyProfileIds": {
+          "type": "array",
+          "description": "References to BabyProfiles. (Relationship: User 1:N BabyProfile)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role"
+      ]
+    },
+    "BabyProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BabyProfile",
+      "type": "object",
+      "description": "Represents a baby's profile with associated data.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the baby profile.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "The baby's name."
+        },
+        "dob": {
+          "type": "string",
+          "description": "The baby's date of birth.",
+          "format": "date-time"
+        },
+        "gender": {
+          "type": "string",
+          "description": "The baby's gender."
+        },
+        "height": {
+          "type": "number",
+          "description": "The baby's height (in cm)."
+        },
+        "weight": {
+          "type": "number",
+          "description": "The baby's weight (in kg)."
+        },
+        "bloodGroup": {
+          "type": "string",
+          "description": "The baby's blood group."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N BabyProfile)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "dob",
+        "gender"
+      ]
+    },
+    "DailyLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DailyLog",
+      "type": "object",
+      "description": "Represents a daily log entry for a baby.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the daily log entry.",
+          "format": "uuid"
+        },
+        "babyProfileId": {
+          "type": "string",
+          "description": "Reference to BabyProfile. (Relationship: BabyProfile 1:N DailyLog)"
+        },
+        "feeding": {
+          "type": "string",
+          "description": "Details about feeding."
+        },
+        "sleep": {
+          "type": "string",
+          "description": "Details about sleep."
+        },
+        "diaperChanges": {
+          "type": "string",
+          "description": "Details about diaper changes."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional notes for the day."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of the log entry.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "babyProfileId",
+        "timestamp"
+      ]
+    },
+    "MedicalRecord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MedicalRecord",
+      "type": "object",
+      "description": "Represents a medical record for a baby.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the medical record.",
+          "format": "uuid"
+        },
+        "babyProfileId": {
+          "type": "string",
+          "description": "Reference to BabyProfile. (Relationship: BabyProfile 1:N MedicalRecord)"
+        },
+        "vaccines": {
+          "type": "string",
+          "description": "Details about vaccines."
+        },
+        "reports": {
+          "type": "string",
+          "description": "Details about medical reports."
+        },
+        "doctorVisits": {
+          "type": "string",
+          "description": "Details about doctor visits."
+        },
+        "files": {
+          "type": "string",
+          "description": "Links to uploaded medical files."
+        }
+      },
+      "required": [
+        "id",
+        "babyProfileId"
+      ]
+    },
+    "CryAnalysis": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CryAnalysis",
+      "type": "object",
+      "description": "Represents the analysis of a baby's cry.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the cry analysis.",
+          "format": "uuid"
+        },
+        "babyProfileId": {
+          "type": "string",
+          "description": "Reference to BabyProfile. (Relationship: BabyProfile 1:N CryAnalysis)"
+        },
+        "audioFile": {
+          "type": "string",
+          "description": "Link to the uploaded audio file."
+        },
+        "aiOutput": {
+          "type": "string",
+          "description": "AI analysis output indicating the likely cause of the cry."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of the cry analysis.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "babyProfileId",
+        "audioFile",
+        "aiOutput",
+        "timestamp"
+      ]
+    },
+    "ForumPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ForumPost",
+      "type": "object",
+      "description": "Represents a post in the parent community forum.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the forum post.",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the forum post."
+        },
+        "body": {
+          "type": "string",
+          "description": "The body of the forum post."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the forum post (e.g., feeding, sleep)."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N ForumPost)"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "body",
+        "category",
+        "authorId"
+      ]
+    },
+    "Comment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Comment",
+      "type": "object",
+      "description": "Represents a comment on a forum post.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the comment.",
+          "format": "uuid"
+        },
+        "postId": {
+          "type": "string",
+          "description": "Reference to ForumPost. (Relationship: ForumPost 1:N Comment)"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Comment)"
+        },
+        "body": {
+          "type": "string",
+          "description": "The content of the comment."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of the comment.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "postId",
+        "authorId",
+        "body",
+        "timestamp"
+      ]
+    },
+    "Appointment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Appointment",
+      "type": "object",
+      "description": "Represents an appointment with a pediatrician.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the appointment.",
+          "format": "uuid"
+        },
+        "pediatricianId": {
+          "type": "string",
+          "description": "Reference to Pediatrician. (Relationship: Pediatrician 1:N Appointment)"
+        },
+        "parentId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Appointment)"
+        },
+        "babyProfileId": {
+          "type": "string",
+          "description": "Reference to BabyProfile. (Relationship: BabyProfile 1:N Appointment)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of appointment (e.g., text chat, video consultation)."
+        },
+        "dateTime": {
+          "type": "string",
+          "description": "Date and time of the appointment.",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notes regarding the appointment."
+        }
+      },
+      "required": [
+        "id",
+        "pediatricianId",
+        "parentId",
+        "babyProfileId",
+        "type",
+        "dateTime"
+      ]
+    },
+    "Pediatrician": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Pediatrician",
+      "type": "object",
+      "description": "Represents a pediatrician's profile.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the pediatrician.",
+          "format": "uuid"
+        },
+        "profileInfo": {
+          "type": "string",
+          "description": "Profile information of the pediatrician."
+        },
+        "availability": {
+          "type": "string",
+          "description": "Availability schedule of the pediatrician."
+        },
+        "specialties": {
+          "type": "string",
+          "description": "Specialties of the pediatrician."
+        }
+      },
+      "required": [
+        "id",
+        "profileInfo",
+        "availability",
+        "specialties"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Path-based ownership for private user data. This enables list operations scoped to a single user. Includes standard user profile information (name, email, role, babyProfileIds).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}",
+        "definition": {
+          "entityName": "BabyProfile",
+          "schema": {
+            "$ref": "#/backend/entities/BabyProfile"
+          },
+          "description": "Stores baby profiles associated with a user. Path-based ownership ensures only the user can access these profiles. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "babyProfileId",
+              "description": "The unique identifier for the baby profile."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/dailyLogs/{dailyLogId}",
+        "definition": {
+          "entityName": "DailyLog",
+          "schema": {
+            "$ref": "#/backend/entities/DailyLog"
+          },
+          "description": "Stores daily logs for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "babyProfileId",
+              "description": "The unique identifier for the baby profile."
+            },
+            {
+              "name": "dailyLogId",
+              "description": "The unique identifier for the daily log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/medicalRecords/{medicalRecordId}",
+        "definition": {
+          "entityName": "MedicalRecord",
+          "schema": {
+            "$ref": "#/backend/entities/MedicalRecord"
+          },
+          "description": "Stores medical records for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "babyProfileId",
+              "description": "The unique identifier for the baby profile."
+            },
+            {
+              "name": "medicalRecordId",
+              "description": "The unique identifier for the medical record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/babyProfiles/{babyProfileId}/cryAnalyses/{cryAnalysisId}",
+        "definition": {
+          "entityName": "CryAnalysis",
+          "schema": {
+            "$ref": "#/backend/entities/CryAnalysis"
+          },
+          "description": "Stores cry analysis data for a specific baby profile. Path-based ownership. Includes denormalized 'babyProfileId' and 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "babyProfileId",
+              "description": "The unique identifier for the baby profile."
+            },
+            {
+              "name": "cryAnalysisId",
+              "description": "The unique identifier for the cry analysis."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/forumPosts/{forumPostId}",
+        "definition": {
+          "entityName": "ForumPost",
+          "schema": {
+            "$ref": "#/backend/entities/ForumPost"
+          },
+          "description": "Stores forum posts. Access control is based on the authorId field.  List operations require rules to ensure only approved content is shown.",
+          "params": [
+            {
+              "name": "forumPostId",
+              "description": "The unique identifier for the forum post."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/forumPosts/{forumPostId}/comments/{commentId}",
+        "definition": {
+          "entityName": "Comment",
+          "schema": {
+            "$ref": "#/backend/entities/Comment"
+          },
+          "description": "Stores comments for a specific forum post. Access control is based on the authorId field. Includes denormalized 'postId' for efficient querying. List operations require rules to ensure only approved content is shown.",
+          "params": [
+            {
+              "name": "forumPostId",
+              "description": "The unique identifier for the forum post."
+            },
+            {
+              "name": "commentId",
+              "description": "The unique identifier for the comment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/appointments/{appointmentId}",
+        "definition": {
+          "entityName": "Appointment",
+          "schema": {
+            "$ref": "#/backend/entities/Appointment"
+          },
+          "description": "Stores appointment information. Access control is based on the parentId and pediatricianId fields. List operations can be scoped to either parent or pediatrician.",
+          "params": [
+            {
+              "name": "appointmentId",
+              "description": "The unique identifier for the appointment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/pediatricians/{pediatricianId}",
+        "definition": {
+          "entityName": "Pediatrician",
+          "schema": {
+            "$ref": "#/backend/entities/Pediatrician"
+          },
+          "description": "Stores pediatrician profiles.  Publicly readable, but write access should be restricted to admin roles.",
+          "params": [
+            {
+              "name": "pediatricianId",
+              "description": "The unique identifier for the pediatrician."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure security, scalability, and ease of debugging, following the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). Authorization Independence is achieved through denormalization. For example, the `BabyProfiles` collection includes the `userId` field, removing the need to perform `get()` operations to verify ownership. This pattern extends to subcollections as needed. Structural Segregation is used to group data with similar access control needs, such as placing user-specific data under `/users/{userId}`. Access Modeling employs Path-Based ownership for user-owned data (e.g., BabyProfiles, DailyLogs, MedicalRecords, CryAnalysis), and Membership Maps are not required given the 1:N relationships all stem from the User. The `ForumPosts` collection utilizes the `authorId` field to identify the post's creator, enabling straightforward security rules for content ownership. This structure allows for secure `list` operations, especially within user-specific data, as rules can easily validate ownership via the path.  QAPs are further supported by the segregation of user data vs. forum data. Rules can efficiently filter list operations based on the path and user ID. The database structure also has indexes configured to support and improve query performance. This strategy ensures efficient and scalable data retrieval across the platform."
+  }
+}

@@ -1,0 +1,238 @@
+/**
+ * @fileOverview
+ * Core Philosophy: This ruleset enforces a strict user-ownership model for personal data (baby profiles, logs, records, analyses). Forum posts and pediatrician profiles have different access models (owner-only writes, public reads).
+ * Data Structure: User-specific data is nested under /users/{userId}. Forum posts are in a top-level collection (/forumPosts/{forumPostId}). Pediatrician profiles are in a top-level collection (/pediatricians/{pediatricianId}).
+ * Key Security Decisions:
+ *   - Users can only access their own data and their baby profiles' data.
+ *   - Forum posts can be read by anyone but only created/updated/deleted by their authors.
+ *   - Pediatrician profiles are publicly readable, but only admins can modify them (admin role not yet implemented, so writes are currently disallowed).
+ *   - User listing is disallowed for privacy.
+ * Denormalization for Authorization: The 'userId' field is denormalized into BabyProfile and its subcollections to avoid costly `get()` calls in security rules.
+ * Structural Segregation: Private user data is stored under /users/{userId}, while public forum posts are stored in a top-level collection.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is authenticated.
+     * @returns {boolean} True if the request is authenticated, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the request is made by the owner of the document.
+     * @param {string} userId - The user ID to compare with the authenticated user's ID.
+     * @returns {boolean} True if the user ID matches the authenticated user's ID, false otherwise.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the request is made by the owner of an existing document.
+     * @param {string} userId - The user ID to compare with the authenticated user's ID and the resource's user ID.
+     * @returns {boolean} True if the user ID matches the authenticated user's ID and the document exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Rule for the /users/{userId} collection.
+     * @path /users/{userId}
+     * @allow (create) - User with ID 'user123' can create their profile.
+     *   Request: auth.uid = 'user123', resource.data.id = 'user123'
+     * @allow (get, list, update, delete) - User with ID 'user123' can access their profile.
+     *   Request: auth.uid = 'user123', path = '/users/user123'
+     * @deny (create) - User with ID 'user456' cannot create a profile for 'user123'.
+     *   Request: auth.uid = 'user456', resource.data.id = 'user123'
+     * @deny (get, list, update, delete) - User with ID 'user456' cannot access 'user123' profile.
+     *   Request: auth.uid = 'user456', path = '/users/user123'
+     * @principle Enforces document ownership for all operations within a user's data tree.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // User listing is not permitted
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rule for the /users/{userId}/babyProfiles/{babyProfileId} collection.
+     * @path /users/{userId}/babyProfiles/{babyProfileId}
+     * @allow (create) - User with ID 'user123' can create a baby profile for themselves.
+     *   Request: auth.uid = 'user123', resource.data.userId = 'user123'
+     * @allow (get, list, update, delete) - User with ID 'user123' can access their baby profiles.
+     *   Request: auth.uid = 'user123', path = '/users/user123/babyProfiles/baby456'
+     * @deny (create) - User with ID 'user456' cannot create a baby profile for 'user123'.
+     *   Request: auth.uid = 'user456', resource.data.userId = 'user123'
+     * @deny (get, list, update, delete) - User with ID 'user456' cannot access 'user123' baby profiles.
+     *   Request: auth.uid = 'user456', path = '/users/user123/babyProfiles/baby456'
+     * @principle Enforces document ownership for all operations within a user's data tree.
+     */
+    match /users/{userId}/babyProfiles/{babyProfileId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rule for the /users/{userId}/babyProfiles/{babyProfileId}/dailyLogs/{dailyLogId} collection.
+     * @path /users/{userId}/babyProfiles/{babyProfileId}/dailyLogs/{dailyLogId}
+     * @allow (create) - User with ID 'user123' can create a daily log for their baby profile.
+     *   Request: auth.uid = 'user123', resource.data.babyProfileId = 'baby456' (where baby456 belongs to user123)
+     * @allow (get, list, update, delete) - User with ID 'user123' can access their baby's daily logs.
+     *   Request: auth.uid = 'user123', path = '/users/user123/babyProfiles/baby456/dailyLogs/log789'
+     * @deny (create) - User with ID 'user456' cannot create a daily log for 'user123' baby profile.
+     *   Request: auth.uid = 'user456', resource.data.babyProfileId = 'baby456' (where baby456 belongs to user123)
+     * @deny (get, list, update, delete) - User with ID 'user456' cannot access 'user123' baby's daily logs.
+     *   Request: auth.uid = 'user456', path = '/users/user123/babyProfiles/baby456/dailyLogs/log789'
+     * @principle Enforces document ownership for all operations within a user's data tree.
+     */
+    match /users/{userId}/babyProfiles/{babyProfileId}/dailyLogs/{dailyLogId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rule for the /users/{userId}/babyProfiles/{babyProfileId}/medicalRecords/{medicalRecordId} collection.
+     * @path /users/{userId}/babyProfiles/{babyProfileId}/medicalRecords/{medicalRecordId}
+     * @allow (create) - User with ID 'user123' can create a medical record for their baby profile.
+     *   Request: auth.uid = 'user123', resource.data.babyProfileId = 'baby456' (where baby456 belongs to user123)
+     * @allow (get, list, update, delete) - User with ID 'user123' can access their baby's medical records.
+     *   Request: auth.uid = 'user123', path = '/users/user123/babyProfiles/baby456/medicalRecords/record789'
+     * @deny (create) - User with ID 'user456' cannot create a medical record for 'user123' baby profile.
+     *   Request: auth.uid = 'user456', resource.data.babyProfileId = 'baby456' (where baby456 belongs to user123)
+     * @deny (get, list, update, delete) - User with ID 'user456' cannot access 'user123' baby's medical records.
+     *   Request: auth.uid = 'user456', path = '/users/user123/babyProfiles/baby456/medicalRecords/record789'
+     * @principle Enforces document ownership for all operations within a user's data tree.
+     */
+    match /users/{userId}/babyProfiles/{babyProfileId}/medicalRecords/{medicalRecordId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rule for the /users/{userId}/babyProfiles/{babyProfileId}/cryAnalyses/{cryAnalysisId} collection.
+     * @path /users/{userId}/babyProfiles/{babyProfileId}/cryAnalyses/{cryAnalysisId}
+     * @allow (create) - User with ID 'user123' can create a cry analysis for their baby profile.
+     *   Request: auth.uid = 'user123', resource.data.babyProfileId = 'baby456' (where baby456 belongs to user123)
+     * @allow (get, list, update, delete) - User with ID 'user123' can access their baby's cry analyses.
+     *   Request: auth.uid = 'user123', path = '/users/user123/babyProfiles/baby456/cryAnalyses/analysis789'
+     * @deny (create) - User with ID 'user456' cannot create a cry analysis for 'user123' baby profile.
+     *   Request: auth.uid = 'user456', resource.data.babyProfileId = 'baby456' (where baby456 belongs to user123)
+     * @deny (get, list, update, delete) - User with ID 'user456' cannot access 'user123' baby's cry analyses.
+     *   Request: auth.uid = 'user456', path = '/users/user123/babyProfiles/baby456/cryAnalyses/analysis789'
+     * @principle Enforces document ownership for all operations within a user's data tree.
+     */
+    match /users/{userId}/babyProfiles/{babyProfileId}/cryAnalyses/{cryAnalysisId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+     /**
+      * @description Rule for the /forumPosts/{forumPostId} collection.
+      * @path /forumPosts/{forumPostId}
+      * @allow (get, list) - Any user can read forum posts.
+      *   Request: auth.uid = 'user123', path = '/forumPosts/post456'
+      * @allow (create) - User with ID 'user123' can create a forum post with them as the author.
+      *   Request: auth.uid = 'user123', resource.data.authorId = 'user123'
+      * @allow (update, delete) - User with ID 'user123' can update/delete their forum post.
+      *   Request: auth.uid = 'user123', path = '/forumPosts/post456', resource.data.authorId = 'user123'
+      * @deny (create) - User with ID 'user456' cannot create a forum post as 'user123'.
+      *   Request: auth.uid = 'user456', resource.data.authorId = 'user123'
+      * @deny (update, delete) - User with ID 'user456' cannot update/delete 'user123' forum post.
+      *   Request: auth.uid = 'user456', path = '/forumPosts/post456', resource.data.authorId = 'user123'
+      * @principle Allows public reads for forum posts and owner-only writes.
+      */
+    match /forumPosts/{forumPostId} {
+      allow get, list: if true;
+
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
+      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
+    }
+
+    /**
+     * @description Rule for the /forumPosts/{forumPostId}/comments/{commentId} collection.
+     * @path /forumPosts/{forumPostId}/comments/{commentId}
+     * @allow (get, list) - Any user can read comments on forum posts.
+     *   Request: auth.uid = 'user123', path = '/forumPosts/post456/comments/comment789'
+     * @allow (create) - User with ID 'user123' can create a comment on a forum post as themselves.
+     *   Request: auth.uid = 'user123', resource.data.authorId = 'user123'
+     * @allow (update, delete) - User with ID 'user123' can update/delete their comment.
+     *   Request: auth.uid = 'user123', path = '/forumPosts/post456/comments/comment789', resource.data.authorId = 'user123'
+     * @deny (create) - User with ID 'user456' cannot create a comment as 'user123'.
+     *   Request: auth.uid = 'user456', resource.data.authorId = 'user123'
+     * @deny (update, delete) - User with ID 'user456' cannot update/delete 'user123' comment.
+     *   Request: auth.uid = 'user456', path = '/forumPosts/post456/comments/comment789', resource.data.authorId = 'user123'
+     * @principle Allows public reads for comments and owner-only writes.
+     */
+    match /forumPosts/{forumPostId}/comments/{commentId} {
+      allow get, list: if true;
+
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
+      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
+    }
+
+    /**
+     * @description Rule for the /appointments/{appointmentId} collection.
+     * @path /appointments/{appointmentId}
+     * @allow (get, list) - Parent or Pediatrician involved can read the appointment.
+     *   Request: auth.uid = 'user123' (parent), resource.data.parentId = 'user123' OR
+     *            auth.uid = 'pedia456' (pediatrician), resource.data.pediatricianId = 'pedia456'
+     * @allow (create) - Parent or Pediatrician can create an appointment for themself.
+     *   Request: auth.uid = 'user123' (parent), resource.data.parentId = 'user123' OR
+     *            auth.uid = 'pedia456' (pediatrician), resource.data.pediatricianId = 'pedia456'
+     * @allow (update, delete) - Only Parent or Pediatrician involved can update/delete.
+     *   Request: auth.uid = 'user123' (parent), resource.data.parentId = 'user123' AND resource != null OR
+     *            auth.uid = 'pedia456' (pediatrician), resource.data.pediatricianId = 'pedia456' AND resource != null
+     * @deny (get, list, create, update, delete) - Unauthorized users cannot access/modify appointment details.
+     *   Request: auth.uid = 'hacker789', resource.data.parentId = 'user123', resource.data.pediatricianId = 'pedia456'
+     * @principle Restricts access to appointments based on role (Parent or Pediatrician).
+     */
+    match /appointments/{appointmentId} {
+      allow get, list: if isSignedIn() && (resource.data.parentId == request.auth.uid || resource.data.pediatricianId == request.auth.uid);
+
+      allow create: if isSignedIn() && (request.resource.data.parentId == request.auth.uid || request.resource.data.pediatricianId == request.auth.uid);
+      allow update: if isSignedIn() && (resource.data.parentId == request.auth.uid || resource.data.pediatricianId == request.auth.uid) && resource != null;
+      allow delete: if isSignedIn() && (resource.data.parentId == request.auth.uid || resource.data.pediatricianId == request.auth.uid) && resource != null;
+    }
+
+    /**
+     * @description Rule for the /pediatricians/{pediatricianId} collection.
+     * @path /pediatricians/{pediatricianId}
+     * @allow (get, list) - Any user can read pediatrician profiles.
+     *   Request: auth.uid = 'user123', path = '/pediatricians/pedia456'
+     * @deny (create, update, delete) - No one can create, update, or delete pediatrician profiles (admin role to be implemented).
+     *   Request: auth.uid = 'admin789', path = '/pediatricians/pedia456'
+     * @principle Allows public reads for pediatrician profiles but restricts writes.
+     */
+    match /pediatricians/{pediatricianId} {
+      allow get, list: if true;
+
+      allow create, update, delete: if false; // TODO: Add admin role check here
+    }
+  }
+}
