@@ -63,7 +63,7 @@ export function CaregiverManager() {
                     <p className="text-sm text-muted-foreground">{caregiver.email}</p>
                   </div>
                 </div>
-                <Button variant="ghost" size="sm">Remove</Button>
+                <Button variant="ghost" size="sm" onClick={() => toast({ title: 'Remove caregiver action triggered' })}>Remove</Button>
               </div>
             ))}
              <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">

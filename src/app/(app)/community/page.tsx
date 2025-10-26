@@ -12,9 +12,12 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import type { ForumPost as ForumPostType } from '@/lib/types';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { NewPostForm } from '@/components/community/new-post-form';
 
 
 export default function CommunityPage() {
+  const [open, setOpen] = useState(false);
   const firestore = useFirestore();
 
   const postsQuery = useMemoFirebase(() => {
@@ -32,10 +35,23 @@ export default function CommunityPage() {
         title="Parent Community"
         description="Connect, share, and learn from other parents."
       >
-        <Button disabled>
-          <Plus className="mr-2 h-4 w-4" />
-          New Post
-        </Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button>
+                    <Plus className="mr-2 h-4 w-4" />
+                    New Post
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Create a New Post</DialogTitle>
+                    <DialogDescription>
+                        Share your thoughts and questions with the community.
+                    </DialogDescription>
+                </DialogHeader>
+                <NewPostForm setOpen={setOpen} />
+            </DialogContent>
+        </Dialog>
       </PageHeader>
 
       <div className="mb-6">
