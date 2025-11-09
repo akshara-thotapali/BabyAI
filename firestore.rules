@@ -82,6 +82,33 @@ service cloud.firestore {
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
       allow delete: if isExistingOwner(userId);
+
+        /**
+       * @description Rule for the /users/{userId}/babyProfiles/{babyProfileId}/feedingLogs collection.
+       * @path /users/{userId}/babyProfiles/{babyProfileId}/feedingLogs/{feedingLogId}
+       * @principle Enforces document ownership for all operations within a user's data tree.
+       */
+      match /feedingLogs/{feedingLogId} {
+        allow get, list, create, update, delete: if isOwner(userId);
+      }
+
+      /**
+       * @description Rule for the /users/{userId}/babyProfiles/{babyProfileId}/sleepLogs collection.
+       * @path /users/{userId}/babyProfiles/{babyProfileId}/sleepLogs/{sleepLogId}
+       * @principle Enforces document ownership for all operations within a user's data tree.
+       */
+      match /sleepLogs/{sleepLogId} {
+        allow get, list, create, update, delete: if isOwner(userId);
+      }
+
+      /**
+       * @description Rule for the /users/{userId}/babyProfiles/{babyProfileId}/diaperLogs collection.
+       * @path /users/{userId}/babyProfiles/{babyProfileId}/diaperLogs/{diaperLogId}
+       * @principle Enforces document ownership for all operations within a user's data tree.
+       */
+      match /diaperLogs/{diaperLogId} {
+        allow get, list, create, update, delete: if isOwner(userId);
+      }
     }
 
     /**
@@ -236,3 +263,4 @@ service cloud.firestore {
     }
   }
 }
+    
