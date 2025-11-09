@@ -47,8 +47,6 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
       logType: 'feeding',
       feedingType: 'Bottle',
       diaperType: 'Wet',
-      amount: undefined,
-      duration: undefined,
       notes: '',
     },
   });
@@ -58,7 +56,7 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
 
     let logData: any = {
       timestamp: new Date().toISOString(),
-      notes: data.notes,
+      notes: data.notes || '',
     };
 
     let collectionName = '';
@@ -69,26 +67,36 @@ export function LogForm({ setOpen }: { setOpen: (open: boolean) => void }) {
         return;
       }
       collectionName = 'feedingLogs';
-      logData = {
-        ...logData,
-        type: data.feedingType,
-        amount: data.feedingType === 'Bottle' ? data.amount : undefined,
-        duration: data.feedingType === 'Breastfeeding' ? data.duration : undefined,
-      };
+      logData.type = data.feedingType;
+      
+      if (data.feedingType === 'Bottle') {
+        if (data.amount) logData.amount = data.amount;
+        else {
+          toast({ variant: 'destructive', title: 'Error', description: 'Please enter an amount.' });
+          return;
+        }
+      }
+      if (data.feedingType === 'Breastfeeding') {
+        if (data.duration) logData.duration = data.duration;
+         else {
+          toast({ variant: 'destructive', title: 'Error', description: 'Please enter a duration.' });
+          return;
+        }
+      }
     } else if (data.logType === 'sleep') {
         if (!data.duration) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please enter a sleep duration.' });
             return;
         }
       collectionName = 'sleepLogs';
-      logData = { ...logData, duration: data.duration };
+      logData.duration = data.duration;
     } else if (data.logType === 'diaper') {
         if (!data.diaperType) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please select a diaper type.' });
             return;
         }
       collectionName = 'diaperLogs';
-      logData = { ...logData, type: data.diaperType };
+      logData.type = data.diaperType;
     }
 
     const logCollection = collection(firestore, 'users', user.uid, 'babyProfiles', data.babyId, collectionName);
