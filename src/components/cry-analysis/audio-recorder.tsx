@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Mic, MicOff, Square, Upload, Wand2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { analyzeCry, CryAnalysisOutput } from '@/ai/flows/cry-analysis-for-cause';
@@ -11,7 +11,6 @@ import { AnalysisResult } from './analysis-result';
 export function AudioRecorder() {
   const [isRecording, setIsRecording] = useState(false);
   const [audioURL, setAudioURL] = useState<string | null>(null);
-  const [audioFile, setAudioFile] = useState<File | null>(null);
   const [analysis, setAnalysis] = useState<CryAnalysisOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -21,10 +20,8 @@ export function AudioRecorder() {
   const resetState = () => {
     setIsRecording(false);
     setAudioURL(null);
-    setAudioFile(null);
     setAnalysis(null);
     
-    // Stop any existing media tracks to release the microphone
     if (mediaRecorderRef.current && mediaRecorderRef.current.stream) {
       mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
     }
@@ -37,7 +34,7 @@ export function AudioRecorder() {
     resetState();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (event) => {
@@ -50,9 +47,7 @@ export function AudioRecorder() {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         const url = URL.createObjectURL(audioBlob);
         setAudioURL(url);
-        // Clean up the stream tracks
         stream.getTracks().forEach(track => track.stop());
-        audioChunksRef.current = [];
       };
 
       recorder.start();
@@ -78,29 +73,13 @@ export function AudioRecorder() {
     const file = event.target.files?.[0];
     if (file) {
       resetState();
-      setAudioFile(file);
       const url = URL.createObjectURL(file);
       setAudioURL(url);
     }
   };
-
+  
   const handleAnalyze = async () => {
-    let blob: Blob | null = null;
-
-    if (audioFile) {
-      blob = audioFile;
-    } else if (audioURL) {
-      try {
-        const response = await fetch(audioURL);
-        blob = await response.blob();
-      } catch (error) {
-        console.error("Error fetching blob from URL:", error);
-        toast({ variant: "destructive", title: "Error", description: "Could not process recorded audio." });
-        return;
-      }
-    }
-
-    if (!blob) {
+    if (!audioURL) {
       toast({ variant: "destructive", title: "No audio", description: "Please record or upload audio first." });
       return;
     }
@@ -108,32 +87,42 @@ export function AudioRecorder() {
     setIsLoading(true);
     setAnalysis(null);
 
-    const reader = new FileReader();
-    reader.readAsDataURL(blob);
-    reader.onloadend = async () => {
-      const base64data = reader.result as string;
-      if (!base64data) {
-        toast({ variant: "destructive", title: "Error", description: "Could not convert audio to data URI." });
-        setIsLoading(false);
-        return;
-      }
+    try {
+      const response = await fetch(audioURL);
+      const blob = await response.blob();
 
-      try {
-        const result = await analyzeCry({ audioDataUri: base64data });
-        setAnalysis(result);
-      } catch (error) {
-        console.error("Cry analysis error:", error);
-        toast({ variant: "destructive", title: "Analysis Failed", description: "Could not analyze the cry. Please try again." });
-      } finally {
+      const reader = new FileReader();
+      reader.readAsDataURL(blob);
+      reader.onloadend = async () => {
+        const base64data = reader.result as string;
+        if (!base64data) {
+          toast({ variant: "destructive", title: "Error", description: "Could not convert audio to data URI." });
+          setIsLoading(false);
+          return;
+        }
+        
+        try {
+          const result = await analyzeCry({ audioDataUri: base64data });
+          setAnalysis(result);
+        } catch (error) {
+          console.error("Cry analysis error:", error);
+          toast({ variant: "destructive", title: "Analysis Failed", description: "Could not analyze the cry. Please try again." });
+        } finally {
+          setIsLoading(false);
+        }
+      };
+      reader.onerror = (error) => {
+        console.error("FileReader error:", error);
+        toast({ variant: "destructive", title: "File Reading Error", description: "Could not read the audio file." });
         setIsLoading(false);
-      }
-    };
-     reader.onerror = (error) => {
-      console.error("FileReader error:", error);
-      toast({ variant: "destructive", title: "File Reading Error", description: "Could not read the audio file." });
-      setIsLoading(false);
-    };
+      };
+    } catch (error) {
+       console.error("Error fetching blob from URL:", error);
+       toast({ variant: "destructive", title: "Error", description: "Could not process the audio." });
+       setIsLoading(false);
+    }
   };
+
 
   return (
     <div className="w-full max-w-md mx-auto flex flex-col items-center gap-6 p-4">

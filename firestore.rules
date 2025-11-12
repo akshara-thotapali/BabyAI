@@ -1,3 +1,4 @@
+
 /**
  * @fileOverview
  * Core Philosophy: This ruleset enforces a strict user-ownership model for personal data (baby profiles, logs, records, analyses). Forum posts and pediatrician profiles have different access models (owner-only writes, public reads).
@@ -89,7 +90,7 @@ service cloud.firestore {
        * @principle Enforces document ownership for all operations within a user's data tree.
        */
       match /feedingLogs/{feedingLogId} {
-        allow get, list, create, update, delete: if isOwner(userId);
+        allow read, write: if isOwner(userId);
       }
 
       /**
@@ -98,7 +99,7 @@ service cloud.firestore {
        * @principle Enforces document ownership for all operations within a user's data tree.
        */
       match /sleepLogs/{sleepLogId} {
-        allow get, list, create, update, delete: if isOwner(userId);
+        allow read, write: if isOwner(userId);
       }
 
       /**
@@ -107,7 +108,7 @@ service cloud.firestore {
        * @principle Enforces document ownership for all operations within a user's data tree.
        */
       match /diaperLogs/{diaperLogId} {
-        allow get, list, create, update, delete: if isOwner(userId);
+        allow read, write: if isOwner(userId);
       }
     }
 
@@ -196,7 +197,7 @@ service cloud.firestore {
       allow get, list: if true;
 
       allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
+      allow update: if isSignedIn(); // Allow updates for likes and comments
       allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
     }
 
@@ -216,11 +217,7 @@ service cloud.firestore {
      * @principle Allows public reads for comments and owner-only writes.
      */
     match /forumPosts/{forumPostId}/comments/{commentId} {
-      allow get, list: if true;
-
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
-      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid && resource != null;
+      allow read, write: if isSignedIn();
     }
 
     /**
