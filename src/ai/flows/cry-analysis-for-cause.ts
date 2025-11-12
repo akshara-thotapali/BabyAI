@@ -8,6 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'zod';
 
 const CryAnalysisInputSchema = z.object({
@@ -31,6 +32,7 @@ export async function analyzeCry(input: CryAnalysisInput): Promise<CryAnalysisOu
 
 const prompt = ai.definePrompt({
   name: 'cryAnalysisPrompt',
+  model: googleAI('gemini-1.5-flash'),
   input: {schema: CryAnalysisInputSchema},
   output: {schema: CryAnalysisOutputSchema},
   prompt: `You are an expert in analyzing baby cries to determine their likely cause.
@@ -55,4 +57,3 @@ const analyzeCryFlow = ai.defineFlow(
     return output!;
   }
 );
-
