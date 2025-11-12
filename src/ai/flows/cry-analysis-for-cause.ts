@@ -15,7 +15,7 @@ const CryAnalysisInputSchema = z.object({
   audioDataUri: z
     .string()
     .describe(
-      'An audio clip of a baby crying, as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.' 
+      "An audio clip of a baby crying, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'." 
     ),
 });
 export type CryAnalysisInput = z.infer<typeof CryAnalysisInputSchema>;
@@ -35,14 +35,21 @@ const prompt = ai.definePrompt({
   model: googleAI('gemini-1.5-flash'),
   input: {schema: CryAnalysisInputSchema},
   output: {schema: CryAnalysisOutputSchema},
-  prompt: `You are an expert in analyzing baby cries to determine their likely cause.
+  prompt: `You are an expert pediatrician specializing in infant vocalizations. Your task is to analyze an audio recording of a baby's cry and determine its likely cause.
 
-You will be provided with an audio clip of a baby crying. Analyze the audio and determine the most likely cause of the cry.
-Possible causes include hunger, discomfort, sleepiness, or a need for attention. Provide a confidence score (0-1) indicating the certainty of your analysis.
+Analyze the provided audio clip by considering its acoustic properties: pitch, intensity, rhythm, and any other distinguishing features.
 
-Audio: {{media url=audioDataUri}}
+Based on your analysis, identify the most probable reason for the cry from the following categories:
+- **Hunger:** Typically rhythmic, repetitive, and may start with a low-pitched sound that builds in intensity.
+- **Discomfort:** Often whiny, nasal, and continuous. It can be caused by a wet diaper, being too hot/cold, or restrictive clothing.
+- **Sleepiness:** A tired cry is usually accompanied by other signs like yawning or eye-rubbing. It can be a low-energy, fussy, or whining sound.
+- **Need for Attention:** A cry that starts and stops, often with pauses to see if someone is responding.
+- **Pain:** A sudden, high-pitched, and piercing shriek, followed by a long pause and then a flat, wailing cry.
 
-Respond with the likely cause and the confidence score.  Use JSON format.
+Audio to analyze:
+{{media url=audioDataUri}}
+
+Respond in a valid JSON format with your analysis, including the likely cause and a confidence score (from 0 to 1) representing your certainty.
 `,
 });
 
