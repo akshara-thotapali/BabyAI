@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -17,23 +18,44 @@ export function AudioRecorder() {
   const audioChunksRef = useRef<Blob[]>([]);
   const { toast } = useToast();
 
+  const resetState = () => {
+    setIsRecording(false);
+    setAudioURL(null);
+    setAudioFile(null);
+    setAnalysis(null);
+    
+    // Stop any existing media tracks to release the microphone
+    if (mediaRecorderRef.current && mediaRecorderRef.current.stream) {
+      mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+    }
+    
+    mediaRecorderRef.current = null;
+    audioChunksRef.current = [];
+  };
+
   const handleStartRecording = async () => {
     resetState();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorderRef.current = new MediaRecorder(stream);
-      mediaRecorderRef.current.ondataavailable = (event) => {
-        audioChunksRef.current.push(event.data);
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
       };
-      mediaRecorderRef.current.onstop = () => {
+
+      recorder.onstop = () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         const url = URL.createObjectURL(audioBlob);
         setAudioURL(url);
-        audioChunksRef.current = [];
-        // Stop all media tracks
+        // Clean up the stream tracks
         stream.getTracks().forEach(track => track.stop());
+        audioChunksRef.current = [];
       };
-      mediaRecorderRef.current.start();
+
+      recorder.start();
       setIsRecording(true);
     } catch (err) {
       console.error('Failed to get user media', err);
@@ -46,7 +68,7 @@ export function AudioRecorder() {
   };
 
   const handleStopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
@@ -61,23 +83,13 @@ export function AudioRecorder() {
       setAudioURL(url);
     }
   };
-  
-  const resetState = () => {
-      setIsRecording(false);
-      setAudioURL(null);
-      setAudioFile(null);
-      setAnalysis(null);
-      if (mediaRecorderRef.current && mediaRecorderRef.current.stream) {
-          mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
-      }
-      mediaRecorderRef.current = null;
-      audioChunksRef.current = [];
-  }
 
   const handleAnalyze = async () => {
     let blob: Blob | null = null;
 
-    if (audioURL) {
+    if (audioFile) {
+      blob = audioFile;
+    } else if (audioURL) {
       try {
         const response = await fetch(audioURL);
         blob = await response.blob();
@@ -86,8 +98,6 @@ export function AudioRecorder() {
         toast({ variant: "destructive", title: "Error", description: "Could not process recorded audio." });
         return;
       }
-    } else if (audioFile) {
-      blob = audioFile;
     }
 
     if (!blob) {
@@ -117,6 +127,11 @@ export function AudioRecorder() {
       } finally {
         setIsLoading(false);
       }
+    };
+     reader.onerror = (error) => {
+      console.error("FileReader error:", error);
+      toast({ variant: "destructive", title: "File Reading Error", description: "Could not read the audio file." });
+      setIsLoading(false);
     };
   };
 
