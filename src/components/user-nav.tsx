@@ -37,7 +37,7 @@ export function UserNav() {
     return null;
   }
   
-  const displayName = user.isAnonymous ? 'Anonymous User' : user.email;
+  const displayName = user.isAnonymous ? 'Anonymous User' : user.displayName || user.email;
 
   return (
     <DropdownMenu>
