@@ -9,6 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const PersonalizedRoutineSuggestionsInputSchema = z.object({
@@ -32,6 +33,7 @@ export async function personalizedRoutineSuggestions(input: PersonalizedRoutineS
 
 const prompt = ai.definePrompt({
   name: 'personalizedRoutineSuggestionsPrompt',
+  model: googleAI('gemini-1.5-flash'),
   input: {schema: PersonalizedRoutineSuggestionsInputSchema},
   output: {schema: PersonalizedRoutineSuggestionsOutputSchema},
   prompt: `You are an AI assistant specialized in providing personalized routine suggestions for parents based on their baby's data.
