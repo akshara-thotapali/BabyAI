@@ -43,6 +43,8 @@ export type ForumPost = {
   title: string;
   content: string;
   authorId: string;
+  authorName: string;
+  authorAvatarUrl?: string;
   timestamp: string;
   category: string;
   likes: number;
@@ -52,6 +54,8 @@ export type ForumPost = {
 export type Comment = {
   id: string;
   authorId: string;
+  authorName: string;
+  authorAvatarUrl?: string;
   content: string;
   timestamp: string;
 };

@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, updateDoc, arrayUnion } from 'firebase/firestore';
-import type { Comment as CommentType, User as UserType } from '@/lib/types';
+import type { Comment as CommentType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
@@ -20,32 +20,14 @@ const commentSchema = z.object({
   content: z.string().min(1, 'Comment cannot be empty.'),
 });
 
-function CommentAuthor({ userId }: { userId: string }) {
-    const firestore = useFirestore();
-    const userRef = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return doc(firestore, 'users', userId);
-    }, [firestore, userId]);
-    const { data: author } = useDoc<UserType>(userRef);
-
-    if (!author) {
-        return (
-            <div className="flex items-center gap-2">
-                <Skeleton className="h-8 w-8 rounded-full" />
-                <Skeleton className="h-4 w-20" />
-            </div>
-        )
-    }
-
+function CommentAuthor({ authorName, authorAvatarUrl }: { authorName: string, authorAvatarUrl?: string }) {
     return (
         <div className="flex items-center gap-2">
             <Avatar className="h-8 w-8">
-                <AvatarImage asChild src={author.avatarUrl}>
-                    <Image src={author.avatarUrl!} alt={author.name} width={32} height={32} data-ai-hint={author.imageHint || 'person'}/>
-                </AvatarImage>
-                <AvatarFallback>{author.name.charAt(0)}</AvatarFallback>
+                {authorAvatarUrl && <AvatarImage asChild src={authorAvatarUrl}><Image src={authorAvatarUrl} alt={authorName} width={32} height={32} /></AvatarImage>}
+                <AvatarFallback>{authorName.charAt(0)}</AvatarFallback>
             </Avatar>
-            <span className="font-semibold">{author.name}</span>
+            <span className="font-semibold">{authorName}</span>
         </div>
     )
 }
@@ -71,6 +53,8 @@ export function CommentSection({ postId }: { postId: string }) {
     
     const newComment = {
       authorId: user.uid,
+      authorName: user.displayName || user.email || 'Anonymous User',
+      authorAvatarUrl: user.photoURL || '',
       content: values.content,
       timestamp: new Date().toISOString(),
     };
@@ -91,11 +75,11 @@ export function CommentSection({ postId }: { postId: string }) {
       <h3 className="text-lg font-semibold mb-4">Comments</h3>
       <div className="space-y-4 mb-6">
         {isLoading && <Skeleton className="h-16 w-full" />}
-        {comments?.map((comment) => (
-          <div key={comment.id} className="flex gap-3">
+        {comments?.map((comment, index) => ( // Using index for key as comment IDs are not stable in array
+          <div key={index} className="flex gap-3">
             <div className="flex-grow p-3 rounded-lg bg-muted/50">
               <div className="flex items-center justify-between mb-2">
-                <CommentAuthor userId={comment.authorId} />
+                <CommentAuthor authorName={comment.authorName} authorAvatarUrl={comment.authorAvatarUrl} />
                 <span className="text-xs text-muted-foreground">
                   {formatDistanceToNow(parseISO(comment.timestamp), { addSuffix: true })}
                 </span>
@@ -129,4 +113,3 @@ export function CommentSection({ postId }: { postId: string }) {
     </div>
   );
 }
-

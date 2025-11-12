@@ -2,51 +2,30 @@
 'use client';
 
 import { useState } from 'react';
-import type { ForumPost as ForumPostType, User as UserType } from '@/lib/types';
+import type { ForumPost as ForumPostType } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { ThumbsUp, MessageSquare, Bookmark } from 'lucide-react';
 import Image from 'next/image';
 import { format, parseISO } from 'date-fns';
-import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc, updateDoc, arrayUnion, increment } from 'firebase/firestore';
-import { Skeleton } from '../ui/skeleton';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, updateDoc, increment } from 'firebase/firestore';
 import { CommentSection } from './comment-section';
 
-function AuthorDisplay({ userId, timestamp }: { userId: string, timestamp: string }) {
-    const firestore = useFirestore();
-    const userRef = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return doc(firestore, 'users', userId);
-    }, [firestore, userId]);
-
-    const { data: author } = useDoc<UserType>(userRef);
-
-    if (!author) {
-        return (
-            <div className="flex items-center gap-4">
-                <Skeleton className="h-10 w-10 rounded-full" />
-                <div className="space-y-2">
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-3 w-32" />
-                </div>
-            </div>
-        );
-    }
-
+function AuthorDisplay({ authorName, authorAvatarUrl, timestamp }: { authorName: string, authorAvatarUrl?: string, timestamp: string }) {
     return (
         <div className="flex items-start gap-4">
           <Avatar>
-            {author.avatarUrl ? (
-                <AvatarImage asChild src={author.avatarUrl}>
-                    <Image src={author.avatarUrl} alt={author.name} width={40} height={40} data-ai-hint={author.imageHint || 'person'}/>
+            {authorAvatarUrl ? (
+                <AvatarImage asChild src={authorAvatarUrl}>
+                    <Image src={authorAvatarUrl} alt={authorName} width={40} height={40} />
                 </AvatarImage>
             ) : null}
-            <AvatarFallback>{author.name.charAt(0)}</AvatarFallback>
+            <AvatarFallback>{authorName.charAt(0)}</AvatarFallback>
           </Avatar>
           <div className="flex-grow">
-            <p className="font-semibold">{author.name}</p>
+            <p className="font-semibold">{authorName}</p>
             <p className="text-sm text-muted-foreground">
               {format(parseISO(timestamp), 'MMM d, yyyy')}
             </p>
@@ -72,7 +51,7 @@ export function ForumPost({ post }: { post: ForumPostType }) {
     <Card>
       <CardHeader>
         <div className="flex items-start justify-between">
-            {post.authorId ? <AuthorDisplay userId={post.authorId} timestamp={post.timestamp} /> : <div>Loading author...</div>}
+            <AuthorDisplay authorName={post.authorName} authorAvatarUrl={post.authorAvatarUrl} timestamp={post.timestamp} />
             <div>
               <p className="text-sm text-muted-foreground">{post.category}</p>
             </div>

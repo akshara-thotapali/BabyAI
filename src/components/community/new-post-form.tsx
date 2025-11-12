@@ -61,6 +61,8 @@ export function NewPostForm({ setOpen }: { setOpen: (open: boolean) => void }) {
     const newPost = {
       ...data,
       authorId: user.uid,
+      authorName: user.displayName || user.email || 'Anonymous User',
+      authorAvatarUrl: user.photoURL || '',
       timestamp: new Date().toISOString(),
       likes: 0,
       comments: [],
